@@ -29,7 +29,7 @@ enum Seam {
 
 impl Seam {
     fn id(self) -> egui::Id {
-        egui::Id::new(("panel-seam", self as u8))
+        egui::Id::unique(("panel-seam", self as u8))
     }
 
     /// Notes where the panel drew this pass, and its widest width, for
@@ -107,11 +107,12 @@ struct PanelEdits {
 }
 
 impl ShellApp {
-    pub(super) fn top_bar(&mut self, context: &Context) {
-        egui::TopBottomPanel::top("header")
-            .exact_height(theme::HEADER_HEIGHT)
+    pub(super) fn top_bar(&mut self, root: &mut egui::Ui) {
+        let context = &root.ctx().clone();
+        egui::Panel::top("header")
+            .exact_size(theme::HEADER_HEIGHT)
             .frame(egui::Frame::NONE.fill(theme::panel()))
-            .show(context, |ui| {
+            .show(root, |ui| {
                 if self.settings.kids_mode {
                     ui.spacing_mut().button_padding = egui::Vec2::new(10.0, 7.0);
                 }
@@ -239,21 +240,14 @@ impl ShellApp {
                     lcd.rect.max,
                 );
                 let meter_response = ui
-                    .interact(meter_cell, ui.id().with("lcd-meter"), egui::Sense::click())
+                    .interact(meter_cell, ui.scope_id().with("lcd-meter"), egui::Sense::click())
                     .on_hover_text(
                         "Drag or double-click the tempo to change it. Click the meter to pick a time signature.",
                     );
                 let meter = self.song().time_signature;
-                let meter_popup = ui.make_persistent_id("lcd-meter-popup");
-                if meter_response.clicked() {
-                    ui.memory_mut(|memory| memory.toggle_popup(meter_popup));
-                }
-                egui::popup_below_widget(
-                    ui,
-                    meter_popup,
-                    &meter_response,
-                    egui::PopupCloseBehavior::CloseOnClick,
-                    |ui| {
+                egui::Popup::from_toggle_button_response(&meter_response)
+                    .close_behavior(egui::PopupCloseBehavior::CloseOnClick)
+                    .show(|ui| {
                         ui.set_min_width(80.0);
                     for (numerator, denominator) in
                         [(2, 4), (3, 4), (4, 4), (5, 4), (6, 8), (7, 8), (9, 8), (12, 8)]
@@ -281,7 +275,7 @@ impl ShellApp {
                     );
                     let response = ui.interact(
                         settings_rect,
-                        ui.id().with("kids-settings"),
+                        ui.scope_id().with("kids-settings"),
                         egui::Sense::click(),
                     );
                     ui.painter()
@@ -421,7 +415,7 @@ impl ShellApp {
                         egui::vec2(pill_width, 32.0),
                     );
                     let response =
-                        ui.interact(pill, ui.id().with("audio-settings"), egui::Sense::click());
+                        ui.interact(pill, ui.scope_id().with("audio-settings"), egui::Sense::click());
                     ui.painter().rect_filled(
                         pill,
                         theme::RADIUS,
@@ -493,7 +487,7 @@ impl ShellApp {
 
                 // Ask AI (AiButton::paintButton): accent gradient pill, sparkle, label.
                 let ai_response =
-                    ui.interact(ai_rect, ui.id().with("ask-ai"), egui::Sense::click());
+                    ui.interact(ai_rect, ui.scope_id().with("ask-ai"), egui::Sense::click());
                 let mut accent = theme::accent();
                 if ai_response.is_pointer_button_down_on() {
                     accent = crate::transport::blend(accent, egui::Color32::BLACK, 0.15);
@@ -548,7 +542,8 @@ impl ShellApp {
             });
     }
 
-    pub(super) fn sidebar(&mut self, context: &Context) {
+    pub(super) fn sidebar(&mut self, root: &mut egui::Ui) {
+        let context = &root.ctx().clone();
         if self.settings.kids_mode && self.view == View::Perform {
             return;
         }
@@ -562,16 +557,16 @@ impl ShellApp {
         }
         // MainComponent::setLeftPanelWidth: 140 pt up to 520 pt, leaving
         // the timeline at least 360 pt.
-        let most = (context.screen_rect().width() - self.settings.inspector_width - 360.0)
+        let most = (context.content_rect().width() - self.settings.inspector_width - 360.0)
             .clamp(TRACK_LIST_MIN, TRACK_LIST_MAX);
         // The width comes from the settings; `panel_handles` drags it.
         let width = self.settings.track_list_width.clamp(TRACK_LIST_MIN, most);
-        let panel = egui::SidePanel::left("tracks")
+        let panel = egui::Panel::left("tracks")
             .resizable(false)
             .show_separator_line(false)
-            .exact_width(width)
+            .exact_size(width)
             .frame(egui::Frame::new().fill(theme::panel()))
-            .show(context, |ui| self.track_list(ui));
+            .show(root, |ui| self.track_list(ui));
         Seam::TrackList.place(context, panel.response.rect, most);
         if let Some(error) = self.load_error.clone() {
             let modal = crate::dialog::modal(context, "load-error", 440.0, |ui| {
@@ -693,7 +688,7 @@ impl ShellApp {
         );
         // Rows follow the timeline's scroll; without a timeline the list
         // scrolls on its own.
-        let own_offset_id = egui::Id::new("track-list-offset");
+        let own_offset_id = egui::Id::unique("track-list-offset");
         let lane_height = geometry.map_or(self.timeline_zoom.lane, |g| g.lane);
         let rows_height = self.song().tracks.len() as f32 * lane_height;
         let max_offset = (rows_height - list_rect.height()).max(0.0);
@@ -704,7 +699,7 @@ impl ShellApp {
         let lanes_top = geometry.map_or(list_rect.top() - own_offset, |g| g.lanes_top());
         let list_response = ui.interact(
             list_rect,
-            egui::Id::new("track-list-area"),
+            egui::Id::unique("track-list-area"),
             egui::Sense::hover(),
         );
         if list_response.hovered() {
@@ -806,7 +801,7 @@ impl ShellApp {
         let colour = theme::track_colour(row.index);
         let response = ui.interact(
             rect,
-            egui::Id::new(("track-row", row.id)),
+            egui::Id::unique(("track-row", row.id)),
             egui::Sense::click(),
         );
         let painter = ui.painter().clone();
@@ -894,7 +889,7 @@ impl ShellApp {
                 egui::TextFormat::simple(font, colour),
             );
             job.wrap = egui::text::TextWrapping::truncate_at_width(width);
-            ui.fonts(|fonts| fonts.layout_job(job))
+            ui.painter().layout_job(job)
         };
         let name_galley = line(
             name,
@@ -926,7 +921,7 @@ impl ShellApp {
                     self.position.max(0),
                     self.song().time_signature.bar_ticks().max(1),
                 ));
-                ui.close_menu();
+                ui.close();
             }
             ui.separator();
             let index = self
@@ -951,13 +946,13 @@ impl ShellApp {
             ] {
                 if ui.add_enabled(enabled, egui::Button::new(label)).clicked() {
                     self.run_timeline_action(action);
-                    ui.close_menu();
+                    ui.close();
                 }
             }
             ui.separator();
             if ui.button("Delete Track").clicked() {
                 self.run_timeline_action(TimelineAction::DeleteTrack(row.id));
-                ui.close_menu();
+                ui.close();
             }
         });
     }
@@ -1022,13 +1017,13 @@ impl ShellApp {
         });
     }
 
-    pub(super) fn status_bar(&mut self, context: &Context) {
+    pub(super) fn status_bar(&mut self, root: &mut egui::Ui) {
         // StatusBar::paint: panel with a 1 px top line, MIDI inputs on the
         // left, key hints (or what the app is doing) on the right, 12.5 pt.
-        egui::TopBottomPanel::bottom("status")
-            .exact_height(theme::STATUS_HEIGHT)
+        egui::Panel::bottom("status")
+            .exact_size(theme::STATUS_HEIGHT)
             .frame(egui::Frame::NONE.fill(theme::panel()))
-            .show(context, |ui| {
+            .show(root, |ui| {
                 let rect = ui.max_rect();
                 ui.painter().line_segment(
                     [rect.left_top(), rect.right_top()],
@@ -1127,7 +1122,8 @@ impl ShellApp {
             });
     }
 
-    pub(super) fn right_inspector(&mut self, context: &egui::Context) {
+    pub(super) fn right_inspector(&mut self, root: &mut egui::Ui) {
+        let context = &root.ctx().clone();
         if self.settings.kids_mode {
             return;
         }
@@ -1151,18 +1147,18 @@ impl ShellApp {
         let held_chord = self.midi_chord.clone();
         // MainComponent::setSidePanelWidth: 280 pt up to 560 pt, leaving
         // the view at least 360 pt.
-        let most = (context.screen_rect().width() - 360.0).clamp(INSPECTOR_MIN, INSPECTOR_MAX);
+        let most = (context.content_rect().width() - 360.0).clamp(INSPECTOR_MIN, INSPECTOR_MAX);
         let width = self.settings.inspector_width.clamp(INSPECTOR_MIN, most);
-        let panel = egui::SidePanel::right("right-inspector")
+        let panel = egui::Panel::right("right-inspector")
             .resizable(false)
             .show_separator_line(false)
-            .exact_width(width)
+            .exact_size(width)
             .frame(
                 egui::Frame::new()
                     .fill(theme::panel())
                     .inner_margin(egui::Margin::symmetric(20, 4)),
             )
-            .show(context, |ui| {
+            .show(root, |ui| {
                 let full = ui.max_rect();
                 // The bar between the inspector and the AI chat
                 // (MainComponent::aiBar): drag to change the chat's height,
@@ -1615,7 +1611,7 @@ impl ShellApp {
                 self.assistant_inline(&mut chat_ui, chat_height);
                 // On top of the contents, so the bar gets the pointer.
                 let bar_response =
-                    ui.interact(bar, ui.id().with("ai-panel-bar"), egui::Sense::click_and_drag());
+                    ui.interact(bar, ui.scope_id().with("ai-panel-bar"), egui::Sense::click_and_drag());
                 if bar_response.hovered() || bar_response.dragged() {
                     ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeVertical);
                 }
@@ -1645,10 +1641,10 @@ impl ShellApp {
     pub(super) fn panel_handles(&mut self, context: &Context) {
         let ui = egui::Ui::new(
             context.clone(),
-            egui::Id::new("panel-handles"),
+            egui::Id::unique("panel-handles"),
             egui::UiBuilder::new()
                 .layer_id(egui::LayerId::background())
-                .max_rect(context.screen_rect()),
+                .max_rect(context.content_rect()),
         );
         for seam in [Seam::TrackList, Seam::Inspector] {
             let Some((rect, most)) = context.data_mut(|data| {
@@ -1891,22 +1887,14 @@ impl ShellApp {
         }
         let mark_response = widgets::text_button(ui, mark, "score-mark", "Add...", false)
             .on_hover_text("Add lyrics at the selected note");
-        let mark_popup = ui.make_persistent_id("score-mark-popup");
-        if mark_response.clicked() {
-            ui.memory_mut(|memory| memory.toggle_popup(mark_popup));
-        }
-        egui::popup_below_widget(
-            ui,
-            mark_popup,
-            &mark_response,
-            egui::PopupCloseBehavior::CloseOnClick,
-            |ui| {
+        egui::Popup::from_toggle_button_response(&mark_response)
+            .close_behavior(egui::PopupCloseBehavior::CloseOnClick)
+            .show(|ui| {
                 ui.set_min_width(140.0);
                 if ui.button("Lyrics...  (L)").clicked() {
                     *lyrics_open = true;
                 }
-            },
-        );
+            });
 
         // The space between: the track to write on, the octave, rests and
         // pages, which v1 does through the selection and scrolling.
@@ -2135,7 +2123,7 @@ impl ShellApp {
             egui::pos2(full.right() - 10.0, full.bottom() - STOP_ROW - 8.0),
         );
         let column = (area.width() / tracks.len() as f32).clamp(118.0, 200.0);
-        let scroll_id = ui.id().with("loops-scroll");
+        let scroll_id = ui.scope_id().with("loops-scroll");
         let mut scroll: egui::Vec2 = ui.data(|data| data.get_temp(scroll_id)).unwrap_or_default();
         if ui.rect_contains_pointer(full) {
             let delta = ui.input(|input| input.smooth_scroll_delta);
@@ -2329,7 +2317,7 @@ impl ShellApp {
                 }
                 let response = ui.interact(
                     rect.intersect(area),
-                    ui.id().with(("loop-slot", scene, index)),
+                    ui.scope_id().with(("loop-slot", scene, index)),
                     egui::Sense::click(),
                 );
                 let on_button = response
@@ -2371,7 +2359,7 @@ impl ShellApp {
                     let pick = |ui: &mut egui::Ui, label: &str, enabled: bool| {
                         let clicked = ui.add_enabled(enabled, egui::Button::new(label)).clicked();
                         if clicked {
-                            ui.close_menu();
+                            ui.close();
                         }
                         clicked
                     };
@@ -2389,7 +2377,7 @@ impl ShellApp {
                         if ui.button("Start").clicked() {
                             self.launcher.toggle(track, scene);
                             changed = true;
-                            ui.close_menu();
+                            ui.close();
                         }
                         if pick(ui, "Edit notes", true) {
                             slot_action = Some((scene, track, SlotAction::Edit));
@@ -2414,7 +2402,7 @@ impl ShellApp {
                                     .clicked()
                                 {
                                     slot_action = Some((scene, track, SlotAction::Length(length)));
-                                    ui.close_menu();
+                                    ui.close();
                                 }
                             }
                         });
@@ -2509,7 +2497,7 @@ impl ShellApp {
             let response = ui
                 .interact(
                     rect.intersect(scene_clip),
-                    ui.id().with(("loop-scene", scene)),
+                    ui.scope_id().with(("loop-scene", scene)),
                     egui::Sense::click(),
                 )
                 .on_hover_text("Click to start the scene; double-click to rename it");
@@ -2523,11 +2511,11 @@ impl ShellApp {
                 if ui.button("Start").clicked() {
                     self.launcher.launch_scene(&song, scene);
                     changed = true;
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui.button("Rename").clicked() {
                     rename_scene = Some(scene);
-                    ui.close_menu();
+                    ui.close();
                 }
             });
         }
@@ -2605,7 +2593,7 @@ impl ShellApp {
             if ui
                 .interact(
                     stop.intersect(columns_clip),
-                    ui.id().with(("loop-stop", index)),
+                    ui.scope_id().with(("loop-stop", index)),
                     egui::Sense::click(),
                 )
                 .on_hover_text("Stop this track's clip at the next bar")
@@ -2859,7 +2847,7 @@ impl ShellApp {
             self.preview_note_on(None, pitch);
         }
         if let Some(selected) = self.slot_note
-            && !ui.ctx().wants_keyboard_input()
+            && !ui.ctx().egui_wants_keyboard_input()
             && ui.input_mut(|input| {
                 input.consume_key(egui::Modifiers::NONE, egui::Key::Delete)
                     || input.consume_key(egui::Modifiers::NONE, egui::Key::Backspace)
@@ -3460,7 +3448,7 @@ impl ShellApp {
     }
 
     /// The central view and the edits it collected this frame.
-    pub(super) fn central_panel(&mut self, context: &Context) {
+    pub(super) fn central_panel(&mut self, root: &mut egui::Ui) {
         let kids = self.settings.kids_mode;
         if kids {
             self.lesson
@@ -3471,7 +3459,7 @@ impl ShellApp {
         let waveform = self.waveform.clone();
         let panel = egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(theme::timeline()))
-            .show(context, |ui| {
+            .show(root, |ui| {
                 let view = self.view;
                 let position = self.position;
                 let mut clicked = None;
@@ -4796,12 +4784,12 @@ fn track_slot(song: &Song, track: TrackId, scene: usize) -> Option<&project::son
 fn square_button(
     ui: &mut egui::Ui,
     rect: egui::Rect,
-    id: impl std::hash::Hash,
+    id: impl std::hash::Hash + std::fmt::Debug,
     label: &str,
     on: bool,
     active: egui::Color32,
 ) -> egui::Response {
-    let response = ui.interact(rect, egui::Id::new(id), egui::Sense::click());
+    let response = ui.interact(rect, egui::Id::unique(id), egui::Sense::click());
     let painter = ui.painter();
     let fill = if on {
         active

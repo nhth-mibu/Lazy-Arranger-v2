@@ -56,7 +56,7 @@ fn icon_button_frame(
     active: bool,
     on_colour: egui::Color32,
 ) -> egui::Response {
-    let response = ui.interact(rect, ui.id().with(id), egui::Sense::click());
+    let response = ui.interact(rect, ui.scope_id().with(id), egui::Sense::click());
     let raised = theme::raised();
     let mut fill = if active {
         blend(raised, on_colour, 0.22)

@@ -26,8 +26,8 @@ musicxml = { path = "../../crates/musicxml" }
 score = { path = "../../crates/score" }
 smf = { path = "../../crates/smf" }
 style-formats = { path = "../../crates/style-formats" }
-eframe = { version = "0.31", default-features = false, features = ["wgpu", "default_fonts", "wayland", "x11"] }
-egui = "0.31"
+eframe = { version = "0.38", default-features = false, features = ["wgpu", "default_fonts", "wayland", "x11"] }
+egui = "0.38"
 serde.workspace = true
 serde_json.workspace = true
 rfd = "0.17.2"

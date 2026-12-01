@@ -65,7 +65,7 @@ impl ShellApp {
         };
         let (chosen, open) = super::popup_menu::show(
             context,
-            egui::Id::new("notes-context-menu"),
+            egui::Id::unique("notes-context-menu"),
             menu.pos,
             |ui| self.notes_menu_items(ui, menu),
         );

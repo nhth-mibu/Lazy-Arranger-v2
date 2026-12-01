@@ -136,9 +136,9 @@ fn removing_an_instrument_hides_its_editor_and_profile() {
     );
     // A window flag set some other way still draws nothing.
     app.d05.open = true;
-    let _ = context.run(egui::RawInput::default(), |context| {
+    let _ = crate::settled(context.run_pass(egui::RawInput::default(), |context| {
         app.d05_editor_window(context)
-    });
+    }));
 }
 
 #[test]
@@ -1025,7 +1025,7 @@ fn the_tool_windows_draw_without_panicking() {
     app.xg.open = true;
     app.instruments = crate::instruments::Installed::all();
     app.instruments_open = true;
-    let _ = context.run(egui::RawInput::default(), |context| {
+    let _ = crate::settled(context.run_pass(egui::RawInput::default(), |context| {
         app.about_window(context);
         app.assistant_window(context);
         app.audio_chords_window(context);
@@ -1062,7 +1062,7 @@ fn the_tool_windows_draw_without_panicking() {
         app.takes_window(context);
         app.xg_window(context);
         app.instruments_window(context);
-    });
+    }));
 }
 
 #[test]

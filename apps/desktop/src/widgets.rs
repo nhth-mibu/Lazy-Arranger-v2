@@ -276,7 +276,7 @@ pub fn section_label(ui: &mut Ui, text: &str, height: f32) {
 /// A v1 toggle switch (`AppLookAndFeel::drawToggleButton`): the label on the
 /// left, a 34 x 20 switch on the right of `rect`. Returns true when clicked.
 pub fn toggle_switch(ui: &mut Ui, rect: Rect, id: &str, label: &str, on: bool) -> bool {
-    let response = ui.interact(rect, ui.id().with(id), Sense::click());
+    let response = ui.interact(rect, ui.scope_id().with(id), Sense::click());
     let switch = Rect::from_center_size(
         Pos2::new(rect.right() - 17.0, rect.center().y),
         Vec2::new(34.0, 20.0),
@@ -319,7 +319,7 @@ pub fn toggle_switch(ui: &mut Ui, rect: Rect, id: &str, label: &str, on: bool) -
 /// `lineStrong` track, filled in accent up to the 14 pt round thumb.
 /// Returns true while the value changes.
 pub fn flat_slider(ui: &mut Ui, rect: Rect, id: &str, value: &mut f32) -> bool {
-    let response = ui.interact(rect, ui.id().with(id), Sense::click_and_drag());
+    let response = ui.interact(rect, ui.scope_id().with(id), Sense::click_and_drag());
     let left = rect.left() + 7.0;
     let right = rect.right() - 7.0;
     let mut changed = false;
@@ -353,7 +353,7 @@ pub fn flat_slider(ui: &mut Ui, rect: Rect, id: &str, value: &mut f32) -> bool {
 /// `lineStrong` outline, 13 pt semibold label; toggled buttons take an accent
 /// tint.
 pub fn text_button(ui: &mut Ui, rect: Rect, id: &str, label: &str, toggled: bool) -> Response {
-    let response = ui.interact(rect, ui.id().with(id), Sense::click());
+    let response = ui.interact(rect, ui.scope_id().with(id), Sense::click());
     let mut fill = if toggled {
         crate::transport::blend(theme::raised(), theme::accent(), 0.18)
     } else {

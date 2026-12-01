@@ -238,7 +238,7 @@ fn zoom_gestures(ui: &egui::Ui, viewport: Rect) -> (f32, f32, f32) {
     let (pinch, raw, command, shift, alt) = ui.input(|input| {
         (
             input.zoom_delta(),
-            input.raw_scroll_delta,
+            raw_scroll_delta(input),
             input.modifiers.command || input.modifiers.ctrl,
             input.modifiers.shift,
             input.modifiers.alt,
@@ -253,7 +253,9 @@ fn zoom_gestures(ui: &egui::Ui, viewport: Rect) -> (f32, f32, f32) {
         if delta != 0.0 {
             ui.ctx().input_mut(|input| {
                 input.smooth_scroll_delta = egui::Vec2::ZERO;
-                input.raw_scroll_delta = egui::Vec2::ZERO;
+                input
+                    .events
+                    .retain(|event| !matches!(event, egui::Event::MouseWheel { .. }));
             });
         }
         return (1.0, 1.0, wheel_factor(delta));
@@ -269,6 +271,37 @@ fn zoom_gestures(ui: &egui::Ui, viewport: Rect) -> (f32, f32, f32) {
     }
 }
 
+/// The wheel movement this frame in points, before egui smooths it, with
+/// Shift+wheel turned sideways as egui does for scrolling.
+#[must_use]
+pub fn raw_scroll_delta(input: &egui::InputState) -> egui::Vec2 {
+    input
+        .events
+        .iter()
+        .filter_map(|event| match event {
+            egui::Event::MouseWheel {
+                unit,
+                delta,
+                modifiers,
+                ..
+            } => {
+                let delta = match unit {
+                    egui::MouseWheelUnit::Point => *delta,
+                    // egui's native `line_scroll_speed`.
+                    egui::MouseWheelUnit::Line => 40.0 * *delta,
+                    egui::MouseWheelUnit::Page => input.content_rect().height() * *delta,
+                };
+                Some(if modifiers.shift {
+                    egui::vec2(delta.x + delta.y, 0.0)
+                } else {
+                    delta
+                })
+            }
+            _ => None,
+        })
+        .fold(egui::Vec2::ZERO, |sum, delta| sum + delta)
+}
+
 /// `pow (1.15, delta * 8)` in v1, for a wheel delta in points.
 fn wheel_factor(delta: f32) -> f32 {
     1.15_f32.powf(delta / 40.0)
@@ -280,7 +313,7 @@ const LANE_ZOOM_REQUEST: &str = "timeline-lane-zoom-request";
 /// the next pass, for Cmd/Ctrl+Shift+wheel over the track list.
 pub fn zoom_lanes(context: &egui::Context, factor: f32) {
     context.data_mut(|data| {
-        let id = egui::Id::new(LANE_ZOOM_REQUEST);
+        let id = egui::Id::unique(LANE_ZOOM_REQUEST);
         let before = data.get_temp::<f32>(id).unwrap_or(1.0);
         data.insert_temp(id, before * factor);
     });
@@ -292,7 +325,7 @@ pub fn zoom_lanes(context: &egui::Context, factor: f32) {
 pub fn lane_wheel_factor(ui: &egui::Ui) -> Option<f32> {
     let (raw, command, shift) = ui.input(|input| {
         (
-            input.raw_scroll_delta,
+            raw_scroll_delta(input),
             input.modifiers.command || input.modifiers.ctrl,
             input.modifiers.shift,
         )
@@ -319,7 +352,7 @@ pub fn show_with_loop(
 ) -> (RollOutcome, Option<TrackId>, Option<ClipEdit>) {
     let bar = song.time_signature.bar_ticks().max(1);
     let viewport = ui.available_rect_before_wrap();
-    let view_id = ui.id().with("timeline-view");
+    let view_id = ui.scope_id().with("timeline-view");
     let last = ui.data(|data| data.get_temp::<LastView>(view_id));
 
     // Zoom: the gestures over the timeline, the track list's request, and
@@ -327,7 +360,7 @@ pub fn show_with_loop(
     let (time_factor, lane_factor, wave_factor) = zoom_gestures(ui, viewport);
     let requested = ui
         .ctx()
-        .data_mut(|data| data.remove_temp::<f32>(egui::Id::new(LANE_ZOOM_REQUEST)))
+        .data_mut(|data| data.remove_temp::<f32>(egui::Id::unique(LANE_ZOOM_REQUEST)))
         .unwrap_or(1.0);
     let new = Zoom {
         time: zoom.time * time_factor,
@@ -338,7 +371,7 @@ pub fn show_with_loop(
     let mut horizontal = None;
     let mut vertical = ui
         .ctx()
-        .data_mut(|data| data.remove_temp::<f32>(egui::Id::new(SCROLL_REQUEST)));
+        .data_mut(|data| data.remove_temp::<f32>(egui::Id::unique(SCROLL_REQUEST)));
     if let Some(last) = last {
         // Keep the tick and row under the pointer (or the middle) in place.
         let anchor = ui
@@ -363,8 +396,8 @@ pub fn show_with_loop(
     let song_end = song.end_tick().max(bar * 8) + bar * 4;
     let width = (LABEL_WIDTH + song_end as f32 * points_per_tick).max(viewport.width());
     let mut result = (RollOutcome::default(), None, None);
-    let drag_id = ui.id().with("timeline-clip-drag");
-    let edit_id = ui.id().with("timeline-clip-edit");
+    let drag_id = ui.scope_id().with("timeline-clip-drag");
+    let edit_id = ui.scope_id().with("timeline-clip-edit");
     let mut area = egui::ScrollArea::both()
         .id_salt("timeline-scroll")
         .auto_shrink([false, false]);
@@ -407,7 +440,7 @@ pub fn show_with_loop(
             view_id,
             LastView {
                 zoom: *zoom,
-                offset: output.state.offset,
+                offset: output.state.clamped_offset(),
                 inner: output.inner_rect,
             },
         );
@@ -415,13 +448,13 @@ pub fn show_with_loop(
     let geometry = Geometry {
         top: output.inner_rect.top(),
         bottom: output.inner_rect.bottom(),
-        offset: output.state.offset.y,
+        offset: output.state.clamped_offset().y,
         lane: zoom.lane,
         pass: ui.ctx().cumulative_pass_nr(),
     };
     let moved = ui.ctx().data_mut(|data| {
-        let before = data.get_temp::<Geometry>(egui::Id::new(GEOMETRY));
-        data.insert_temp(egui::Id::new(GEOMETRY), geometry);
+        let before = data.get_temp::<Geometry>(egui::Id::unique(GEOMETRY));
+        data.insert_temp(egui::Id::unique(GEOMETRY), geometry);
         before.is_none_or(|before| {
             before.top != geometry.top
                 || before.bottom != geometry.bottom
@@ -471,7 +504,7 @@ pub struct ContextHit {
 #[must_use]
 pub fn take_context_hit(context: &egui::Context) -> Option<ContextHit> {
     context.data_mut(|data| {
-        let id = egui::Id::new(CONTEXT_HIT);
+        let id = egui::Id::unique(CONTEXT_HIT);
         let hit = data.get_temp::<ContextHit>(id);
         data.remove::<ContextHit>(id);
         hit
@@ -532,13 +565,13 @@ impl Geometry {
 /// The timeline's geometry from this pass or the one before, if it drew.
 #[must_use]
 pub fn geometry(context: &egui::Context) -> Option<Geometry> {
-    let geometry = context.data(|data| data.get_temp::<Geometry>(egui::Id::new(GEOMETRY)))?;
+    let geometry = context.data(|data| data.get_temp::<Geometry>(egui::Id::unique(GEOMETRY)))?;
     (geometry.pass + 1 >= context.cumulative_pass_nr()).then_some(geometry)
 }
 
 /// Asks the timeline to scroll its lanes to `offset` on the next pass.
 pub fn scroll_lanes_to(context: &egui::Context, offset: f32) {
-    context.data_mut(|data| data.insert_temp(egui::Id::new(SCROLL_REQUEST), offset));
+    context.data_mut(|data| data.insert_temp(egui::Id::unique(SCROLL_REQUEST), offset));
     context.request_repaint();
 }
 
@@ -1061,7 +1094,7 @@ fn draw(
             pos: pointer,
         };
         ui.ctx()
-            .data_mut(|data| data.insert_temp(egui::Id::new(CONTEXT_HIT), hit));
+            .data_mut(|data| data.insert_temp(egui::Id::unique(CONTEXT_HIT), hit));
     }
     let mut outcome = RollOutcome::default();
     let mut selected_track = clicked_track;
@@ -1306,14 +1339,15 @@ mod tests {
         let song = arranging::demo::demo_song();
         let mut zoom = Zoom::default();
         let frame = |events: Vec<egui::Event>, modifiers: egui::Modifiers, zoom: &mut Zoom| {
+            let mut all = vec![egui::Event::ModifiersChanged(modifiers)];
+            all.extend(events);
             let input = egui::RawInput {
                 screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(1000.0, 700.0))),
-                modifiers,
-                events,
+                events: all,
                 ..Default::default()
             };
-            let _ = context.run(input, |context| {
-                egui::CentralPanel::default().show(context, |ui| {
+            let _ = crate::settled(context.run_ui(input, |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
                     let _ = show(
                         ui,
                         &song,
@@ -1324,13 +1358,15 @@ mod tests {
                         &crate::app::WaveformCache::new(),
                     );
                 });
-            });
+            }));
         };
         let hover = egui::Event::PointerMoved(pos2(400.0, 300.0));
         frame(vec![hover.clone()], egui::Modifiers::NONE, &mut zoom);
         let wheel = |modifiers| egui::Event::MouseWheel {
             unit: egui::MouseWheelUnit::Point,
             delta: vec2(0.0, 80.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
             modifiers,
         };
         let ctrl = egui::Modifiers::COMMAND;
@@ -1374,8 +1410,8 @@ mod tests {
                 screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(800.0, 500.0))),
                 ..Default::default()
             };
-            let _ = context.run(input, |context| {
-                egui::CentralPanel::default().show(context, |ui| {
+            let _ = crate::settled(context.run_ui(input, |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
                     let _ = show(
                         ui,
                         &song,
@@ -1386,7 +1422,7 @@ mod tests {
                         &crate::app::WaveformCache::new(),
                     );
                 });
-            });
+            }));
             geometry(&context).expect("geometry").offset
         };
         frame(0);
@@ -1445,8 +1481,8 @@ mod tests {
         let context = egui::Context::default();
         crate::theme::install(&context);
         let mut ran = false;
-        let _ = context.run(egui::RawInput::default(), |context| {
-            egui::CentralPanel::default().show(context, |ui| {
+        let _ = crate::settled(context.run_ui(egui::RawInput::default(), |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
                 let song = arranging::demo::demo_song();
                 let mut zoom = Zoom::default();
                 let _ = show(
@@ -1470,7 +1506,7 @@ mod tests {
                 );
                 ran = true;
             });
-        });
+        }));
         assert!(ran);
     }
 }

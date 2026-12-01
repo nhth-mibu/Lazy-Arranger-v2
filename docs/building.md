@@ -15,7 +15,7 @@ This page is for developers. For how to use the app, see the
 
 ## Requirements (building from source)
 
-- Rust 1.89 or newer (MSRV declared in `Cargo.toml` via `rust-version = "1.89"`)
+- Rust 1.95 or newer (MSRV declared in `Cargo.toml` via `rust-version = "1.95"`)
 - macOS for Audio Units and the desktop bundle; Linux and Windows build the
   desktop shell and all core crates
 - Optional: SoundFont 2 banks, VST3/AU plug-ins, `yt-dlp`, `ffmpeg`, `lp`

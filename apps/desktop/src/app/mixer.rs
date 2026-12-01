@@ -93,7 +93,7 @@ fn track_strip_menu(
         chosen = Some(MixerAction::AddBus);
     }
     if chosen.is_some() {
-        ui.close_menu();
+        ui.close();
     }
     chosen
 }
@@ -112,7 +112,7 @@ fn bus_strip_menu(ui: &mut egui::Ui, index: usize, bus: u8) -> Option<MixerActio
         chosen = Some(MixerAction::AddBus);
     }
     if chosen.is_some() {
-        ui.close_menu();
+        ui.close();
     }
     chosen
 }
@@ -124,7 +124,8 @@ fn empty_strip_slot(ui: &mut egui::Ui, height: f32) {
 }
 
 impl ShellApp {
-    pub(super) fn bottom_mixer(&mut self, context: &Context) {
+    pub(super) fn bottom_mixer(&mut self, root: &mut egui::Ui) {
+        let context = &root.ctx().clone();
         if self.settings.kids_mode || !self.mixer_visible {
             return;
         }
@@ -160,16 +161,16 @@ impl ShellApp {
             })
             .collect();
         let mut master_gain = self.settings.master_gain_db;
-        egui::TopBottomPanel::bottom("bottom-mixer")
+        egui::Panel::bottom("bottom-mixer")
             .resizable(true)
-            .default_height(286.0)
-            .height_range(120.0..=420.0)
+            .default_size(286.0)
+            .size_range(120.0..=420.0)
             .frame(
                 egui::Frame::new()
                     .fill(theme::panel())
                     .inner_margin(egui::Margin::symmetric(8, 6)),
             )
-            .show(context, |ui| {
+            .show(root, |ui| {
                 mixer_panel_background(ui);
                 egui::ScrollArea::horizontal().show(ui, |ui| {
                     ui.horizontal_top(|ui| {
@@ -385,11 +386,11 @@ impl ShellApp {
                                     name_tab(ui, "Master", MASTER_TAB).themed_context_menu(|ui| {
                                         if ui.button("Master Effects…").clicked() {
                                             mixer_action = Some(MixerAction::MasterEffects);
-                                            ui.close_menu();
+                                            ui.close();
                                         }
                                         if ui.button("Add Bus").clicked() {
                                             mixer_action = Some(MixerAction::AddBus);
-                                            ui.close_menu();
+                                            ui.close();
                                         }
                                     });
                                 });

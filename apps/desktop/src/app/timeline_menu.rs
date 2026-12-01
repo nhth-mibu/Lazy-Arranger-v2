@@ -63,7 +63,7 @@ impl ShellApp {
         };
         let (chosen, open) = super::popup_menu::show(
             context,
-            egui::Id::new("timeline-context-menu"),
+            egui::Id::unique("timeline-context-menu"),
             hit.pos,
             |ui| self.timeline_menu_items(ui, hit),
         );

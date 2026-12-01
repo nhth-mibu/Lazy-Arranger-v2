@@ -19,9 +19,9 @@ pub fn set_light(on: bool) {
 
 /// Reapplies the current palette's visuals after a switch.
 pub fn refresh(context: &Context) {
-    let mut style = (*context.style()).clone();
+    let mut style = (*context.global_style()).clone();
     style.visuals = visuals();
-    context.set_style(style);
+    context.set_global_style(style);
 }
 
 static LIGHT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -306,7 +306,7 @@ pub fn install(context: &Context) {
     }
     context.set_fonts(fonts);
 
-    let mut style = (*context.style()).clone();
+    let mut style = (*context.global_style()).clone();
     style.visuals = visuals();
     style.spacing.item_spacing = egui::vec2(GRID, GRID);
     style.spacing.button_padding = egui::vec2(10.0, 5.0);
@@ -322,7 +322,7 @@ pub fn install(context: &Context) {
         (TextStyle::Monospace, FontId::monospace(12.0)),
     ]
     .into();
-    context.set_style(style);
+    context.set_global_style(style);
 }
 
 /// Menus: a raised surface well clear of the timeline and panels, a
@@ -345,12 +345,12 @@ pub fn menu_visuals(visuals: &mut egui::Visuals) {
 /// Runs `show` with [`menu_visuals`] on `context`, for menus that egui
 /// draws from the context's style (popups take it when they open).
 pub fn with_menu_style<R>(context: &Context, show: impl FnOnce() -> R) -> R {
-    let before = context.style();
+    let before = context.global_style();
     let mut style = (*before).clone();
     menu_visuals(&mut style.visuals);
-    context.set_style(style);
+    context.set_global_style(style);
     let result = show();
-    context.set_style(before);
+    context.set_global_style(before);
     result
 }
 
@@ -466,9 +466,9 @@ mod tests {
         let context = Context::default();
         install(&context);
         context.begin_pass(egui::RawInput::default());
-        let styles = context.style().text_styles.clone();
+        let styles = context.global_style().text_styles.clone();
         for (style, font_id) in styles {
-            let galley = context.fonts(|fonts| {
+            let galley = context.fonts_mut(|fonts| {
                 fonts.layout_no_wrap(String::from("Lazy Arranger"), font_id.clone(), text())
             });
             assert!(
@@ -476,7 +476,7 @@ mod tests {
                 "text style {style:?} with {font_id:?} produced no glyphs"
             );
         }
-        let _ = context.end_pass();
+        let _ = crate::settled(context.end_pass());
     }
 
     #[test]

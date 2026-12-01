@@ -34,13 +34,15 @@ framebuffer itself instead of going through the frame pipeline.
 
 ## Decision
 
-1. **Pin eframe 0.31.1 for the workspace.** The first-frame visibility fix is
-   present (it landed long before 0.31). 0.36 and 0.37 were rejected for now
-   because they replace the `App::update(Context)` + panel API with a
-   `Ui`-rooted `App::ui` API and remove `egui::TopBottomPanel`/`SidePanel`;
-   adopting that redesign is a separate decision, not a startup fix. Revisit
-   when the redesign is documented and the reference projects' patterns are
-   reviewed. Pinning one version also keeps `Cargo.lock` stable.
+1. **Pin one eframe version for the workspace (now 0.38).** The first-frame
+   visibility fix is present in every version since well before 0.31. The
+   workspace started on 0.31.1 and moved to 0.38 on 2026-12-01, adopting the
+   `Ui`-rooted `App::ui` API and `egui::Panel` that replaced
+   `App::update(Context)`, `TopBottomPanel` and `SidePanel`. eframe 0.38 runs
+   no ui pass while the window is hidden, so the shell asks for one with
+   `ViewportCommand::RequestPaintWhileHidden` from `App::logic` until the
+   first themed frame is painted and the window is shown. Pinning one version
+   also keeps `Cargo.lock` stable.
 2. **Never show an unpainted window.** Do application setup (theme, fonts,
    project load, style scan) before the first frame, and if setup is slow, paint
    a themed startup surface rather than leaving the window blank. Do not rely on

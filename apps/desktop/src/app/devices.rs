@@ -2507,7 +2507,7 @@ impl ShellApp {
     fn xiosynth_editor_section(&mut self, ui: &mut egui::Ui) {
         use midi_devices::xiosynth::{self, PAGES, XioState};
 
-        let state_id = ui.id().with("xiosynth-editor-state");
+        let state_id = ui.scope_id().with("xiosynth-editor-state");
         let mut state = ui
             .ctx()
             .data(|data| data.get_temp::<XioState>(state_id))
