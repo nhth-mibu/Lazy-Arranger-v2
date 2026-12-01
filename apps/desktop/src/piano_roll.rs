@@ -467,7 +467,7 @@ pub fn show(
         state.band = Some((first.min(last), first.max(last)));
     }
     if let Some(hover) = response.hover_pos() {
-        let scroll = ui.input(|input| input.raw_scroll_delta.y);
+        let scroll = ui.input(|input| crate::timeline::raw_scroll_delta(input).y);
         if scroll.abs() > 0.0 {
             let factor = if scroll > 0.0 { 1.1 } else { 1.0 / 1.1 };
             match hover.x - rect.left() {
@@ -1286,12 +1286,12 @@ mod tests {
             ..RollState::default()
         };
         let mut ran = false;
-        let _ = context.run(egui::RawInput::default(), |context| {
-            egui::CentralPanel::default().show(context, |ui| {
+        let _ = crate::settled(context.run_ui(egui::RawInput::default(), |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
                 let _ = show(ui, &song, &mut state, 960, &[]);
                 ran = true;
             });
-        });
+        }));
         assert!(ran);
     }
 

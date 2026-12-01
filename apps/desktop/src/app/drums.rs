@@ -267,7 +267,7 @@ impl ShellApp {
                     for track in &song.tracks {
                         if ui.button(&track.name).clicked() {
                             chosen = Some(track.id);
-                            ui.close_menu();
+                            ui.close();
                         }
                     }
                 },
@@ -571,7 +571,7 @@ impl ShellApp {
         // cycles soft, normal, accent; dragging paints the same value.
         let _ = ui.interact(
             area,
-            ui.id().with("drum-grid"),
+            ui.scope_id().with("drum-grid"),
             egui::Sense::click_and_drag(),
         );
         let hit = |pos: egui::Pos2| {
@@ -641,8 +641,11 @@ impl ShellApp {
             egui::pos2(body.left(), area.top()),
             egui::pos2(area.left(), area.bottom()),
         );
-        let names_response =
-            ui.interact(names_rect, ui.id().with("drum-names"), egui::Sense::click());
+        let names_response = ui.interact(
+            names_rect,
+            ui.scope_id().with("drum-names"),
+            egui::Sense::click(),
+        );
         let row_at = |pos: egui::Pos2| {
             let row = ((pos.y - grid_y) / size).floor();
             (row >= 0.0 && (row as usize) < rows.len()).then_some(row as usize)
@@ -652,7 +655,7 @@ impl ShellApp {
         {
             self.preview_drum(target.index, rows[row].0, drums::NORMAL);
         }
-        let menu_row_id = ui.id().with("drum-menu-row");
+        let menu_row_id = ui.scope_id().with("drum-menu-row");
         if names_response.secondary_clicked()
             && let Some(row) = names_response.interact_pointer_pos().and_then(row_at)
         {
@@ -678,7 +681,7 @@ impl ShellApp {
                 }
                 if ui.add_enabled(enabled, egui::Button::new(label)).clicked() {
                     action = Some((id, row));
-                    ui.close_menu();
+                    ui.close();
                 }
             }
         });

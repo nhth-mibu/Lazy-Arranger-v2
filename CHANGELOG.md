@@ -5,6 +5,11 @@ All notable changes to Lazy Arranger (Rust) are listed here. Versions follow
 
 ## [Unreleased]
 
+### Changed
+- Built on egui and eframe 0.38 (from 0.31) and Rust 1.95 or newer. The
+  app looks the same; text is drawn by the newer egui renderer, and Escape
+  now closes an open menu-bar menu.
+
 ## [0.1.0-beta.8] - 2026-11-27
 
 ### Changed

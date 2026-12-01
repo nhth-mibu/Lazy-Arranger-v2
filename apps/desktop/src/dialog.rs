@@ -154,7 +154,7 @@ pub fn modal<R>(
     width: f32,
     add: impl FnOnce(&mut Ui) -> R,
 ) -> egui::ModalResponse<R> {
-    egui::Modal::new(egui::Id::new(id))
+    egui::Modal::new(egui::Id::unique(id))
         .backdrop_color(backdrop())
         .frame(frame().inner_margin(egui::Margin::same(24)))
         .show(context, |ui| {

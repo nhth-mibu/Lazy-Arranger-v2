@@ -370,7 +370,7 @@ pub fn show_preview(
     painter.rect_filled(page_rect, 0.0, Color32::WHITE);
     let mut image_rect = page_rect;
     if let Some(texture) = state.cecilia_pages.get(page) {
-        let size = texture.size_vec2();
+        let size = texture.resolution_vec2();
         if size.x > 0.0 && size.y > 0.0 {
             let scale = (page_rect.width() / size.x).min(page_rect.height() / size.y);
             image_rect = egui::Rect::from_center_size(page_rect.center(), size * scale);
@@ -1156,13 +1156,13 @@ mod tests {
         ];
         let context = egui::Context::default();
         let mut state = ScoreState::default();
-        let output = context.run(
+        let output = crate::settled(context.run_ui(
             egui::RawInput {
                 screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(900.0, 900.0))),
                 ..egui::RawInput::default()
             },
-            |context| {
-                egui::CentralPanel::default().show(context, |ui| {
+            |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
                     let _ = show_full(
                         ui,
                         &tracks,
@@ -1177,7 +1177,7 @@ mod tests {
                     );
                 });
             },
-        );
+        ));
         let mut texts = Vec::new();
         for clipped in &output.shapes {
             collect_text(&clipped.shape, &mut texts);
@@ -1197,13 +1197,13 @@ mod tests {
         let tracks = vec![(String::from("Piano"), engraved)];
         let context = egui::Context::default();
         let mut state = ScoreState::default();
-        let output = context.run(
+        let output = crate::settled(context.run_ui(
             egui::RawInput {
                 screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(900.0, 900.0))),
                 ..egui::RawInput::default()
             },
-            |context| {
-                egui::CentralPanel::default().show(context, |ui| {
+            |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
                     let _ = show_full(
                         ui,
                         &tracks,
@@ -1218,7 +1218,7 @@ mod tests {
                     );
                 });
             },
-        );
+        ));
         let mut texts = Vec::new();
         for clipped in &output.shapes {
             collect_text(&clipped.shape, &mut texts);
@@ -1241,19 +1241,19 @@ mod tests {
         }];
         let context = egui::Context::default();
         let mut state = ScoreState::default();
-        let output = context.run(
+        let output = crate::settled(context.run_ui(
             egui::RawInput {
                 screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(900.0, 900.0))),
                 ..egui::RawInput::default()
             },
-            |context| {
-                egui::CentralPanel::default().show(context, |ui| {
+            |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
                     let _ = show_full(
                         ui, &tracks, 0, 1.0, "Markers", &mut state, 0, false, 120.0, &markers,
                     );
                 });
             },
-        );
+        ));
         let mut texts = Vec::new();
         for clipped in &output.shapes {
             collect_text(&clipped.shape, &mut texts);
@@ -1299,13 +1299,13 @@ mod tests {
         let tracks = vec![(String::from("Piano"), engraved)];
         let context = egui::Context::default();
         let mut state = ScoreState::default();
-        let output = context.run(
+        let output = crate::settled(context.run_ui(
             egui::RawInput {
                 screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(900.0, 900.0))),
                 ..egui::RawInput::default()
             },
-            |context| {
-                egui::CentralPanel::default().show(context, |ui| {
+            |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
                     let _ = show_full(
                         ui,
                         &tracks,
@@ -1320,7 +1320,7 @@ mod tests {
                     );
                 });
             },
-        );
+        ));
         let mut texts = Vec::new();
         for clipped in &output.shapes {
             collect_text(&clipped.shape, &mut texts);
@@ -1356,13 +1356,13 @@ mod tests {
         );
         let context = egui::Context::default();
         let mut state = ScoreState::default();
-        let output = context.run(
+        let output = crate::settled(context.run_ui(
             egui::RawInput {
                 screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(900.0, 900.0))),
                 ..egui::RawInput::default()
             },
-            |context| {
-                egui::CentralPanel::default().show(context, |ui| {
+            |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
                     let _ = show_full(
                         ui,
                         &tracks,
@@ -1377,7 +1377,7 @@ mod tests {
                     );
                 });
             },
-        );
+        ));
         let mut texts = Vec::new();
         for clipped in &output.shapes {
             collect_text(&clipped.shape, &mut texts);
@@ -1413,17 +1413,17 @@ mod tests {
         assert!(engraved.pages.len() > 1);
         let context = egui::Context::default();
         let mut state = ScoreState::default();
-        let output = context.run(
+        let output = crate::settled(context.run_ui(
             egui::RawInput {
                 screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(900.0, 900.0))),
                 ..egui::RawInput::default()
             },
-            |context| {
-                egui::CentralPanel::default().show(context, |ui| {
+            |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
                     let _ = show(ui, &engraved, 1, 1.0, "Pages", &mut state, 0, None);
                 });
             },
-        );
+        ));
         let mut texts = Vec::new();
         for clipped in &output.shapes {
             collect_text(&clipped.shape, &mut texts);
@@ -1460,8 +1460,8 @@ mod tests {
             events: vec![egui::Event::PointerMoved(point)],
             ..egui::RawInput::default()
         };
-        let _ = context.run(press.clone(), |context| {
-            egui::CentralPanel::default().show(context, |ui| {
+        let _ = crate::settled(context.run_ui(press.clone(), |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
                 let _ = show_full(
                     ui,
                     &tracks,
@@ -1475,15 +1475,15 @@ mod tests {
                     &[],
                 );
             });
-        });
+        }));
         press.events = vec![egui::Event::PointerButton {
             pos: point,
             button: egui::PointerButton::Primary,
             pressed: true,
             modifiers: egui::Modifiers::NONE,
         }];
-        let _ = context.run(press.clone(), |context| {
-            egui::CentralPanel::default().show(context, |ui| {
+        let _ = crate::settled(context.run_ui(press.clone(), |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
                 let _ = show_full(
                     ui,
                     &tracks,
@@ -1497,7 +1497,7 @@ mod tests {
                     &[],
                 );
             });
-        });
+        }));
         press.events = vec![egui::Event::PointerButton {
             pos: point,
             button: egui::PointerButton::Primary,
@@ -1505,8 +1505,8 @@ mod tests {
             modifiers: egui::Modifiers::NONE,
         }];
         let mut seek = None;
-        let _ = context.run(press, |context| {
-            egui::CentralPanel::default().show(context, |ui| {
+        let _ = crate::settled(context.run_ui(press, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
                 seek = show_full(
                     ui,
                     &tracks,
@@ -1521,7 +1521,7 @@ mod tests {
                 )
                 .1;
             });
-        });
+        }));
         assert!(seek.is_some(), "full-score click");
     }
 
@@ -1545,11 +1545,11 @@ mod tests {
                 events,
                 ..egui::RawInput::default()
             };
-            let _ = context.run(input, |context| {
-                egui::CentralPanel::default().show(context, |ui| {
+            let _ = crate::settled(context.run_ui(input, |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
                     *seek = show_preview(ui, &mut state, 0, 1.0, &engraved, 0, None);
                 });
-            });
+            }));
         };
         run(vec![egui::Event::PointerMoved(point)], &mut None);
         run(
@@ -1640,17 +1640,17 @@ mod tests {
         );
         let context = egui::Context::default();
         let mut state = ScoreState::default();
-        let output = context.run(
+        let output = crate::settled(context.run_ui(
             egui::RawInput {
                 screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(900.0, 900.0))),
                 ..egui::RawInput::default()
             },
-            |context| {
-                egui::CentralPanel::default().show(context, |ui| {
+            |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
                     let _ = show(ui, &engraved, 0, 1.0, "Entry", &mut state, 0, Some(PPQ));
                 });
             },
-        );
+        ));
         let blue = Color32::from_rgb(0x2A, 0x6F, 0xB5);
         let mut count = 0;
         for clipped in &output.shapes {
@@ -1684,17 +1684,17 @@ mod tests {
         );
         let context = egui::Context::default();
         let mut state = ScoreState::default();
-        let output = context.run(
+        let output = crate::settled(context.run_ui(
             egui::RawInput {
                 screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(900.0, 900.0))),
                 ..egui::RawInput::default()
             },
-            |context| {
-                egui::CentralPanel::default().show(context, |ui| {
+            |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
                     let _ = show(ui, &engraved, 0, 1.0, "Canvas & Test", &mut state, 0, None);
                 });
             },
-        );
+        ));
         let mut text = Vec::new();
         for clipped in &output.shapes {
             collect_text(&clipped.shape, &mut text);

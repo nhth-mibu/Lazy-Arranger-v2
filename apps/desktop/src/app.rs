@@ -1604,8 +1604,11 @@ impl ShellApp {
         let delete = context.input(|input| {
             input.key_pressed(egui::Key::Delete) || input.key_pressed(egui::Key::Backspace)
         });
-        let score_typing =
-            score_typing(self.view, self.score.entry, context.wants_keyboard_input());
+        let score_typing = score_typing(
+            self.view,
+            self.score.entry,
+            context.egui_wants_keyboard_input(),
+        );
         let copy_clips = !score_typing
             && context.input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, egui::Key::C));
         let paste_clips = !score_typing
@@ -2087,7 +2090,7 @@ impl ShellApp {
     fn handle_score_entry_keys(&mut self, context: &Context) {
         if self.view == View::Score
             && self.score.entry
-            && !context.wants_keyboard_input()
+            && !context.egui_wants_keyboard_input()
             && !context.input(|input| input.modifiers.command || input.modifiers.alt)
         {
             let track = self
@@ -2300,7 +2303,8 @@ impl ShellApp {
     }
 
     /// Dialogs, floating windows and the side and bottom panels.
-    fn draw_windows(&mut self, context: &Context) {
+    fn draw_windows(&mut self, root: &mut egui::Ui) {
+        let context = &root.ctx().clone();
         self.run_autosave();
         self.recovery_dialog(context);
         self.plugin_trust_dialog(context);
@@ -2312,8 +2316,8 @@ impl ShellApp {
         self.form_dialog(context);
         self.beat_dialog(context);
         self.advance(context);
-        self.menu_bar(context);
-        self.top_bar(context);
+        self.menu_bar(root);
+        self.top_bar(root);
         self.windows(context);
         self.inspector_window(context);
         self.controller_window(context);
@@ -2353,10 +2357,10 @@ impl ShellApp {
         self.assistant_window(context);
         self.pads_window(context);
         self.library_window(context);
-        self.status_bar(context);
-        self.right_inspector(context);
-        self.bottom_mixer(context);
-        self.sidebar(context);
+        self.status_bar(root);
+        self.right_inspector(root);
+        self.bottom_mixer(root);
+        self.sidebar(root);
     }
 
     fn sync_monitor(&mut self) {
@@ -5038,7 +5042,9 @@ impl std::fmt::Debug for ShellApp {
 }
 
 impl eframe::App for ShellApp {
-    fn update(&mut self, context: &Context, frame: &mut eframe::Frame) {
+    /// Runs every frame before [`eframe::App::ui`], and also while the window is
+    /// hidden or minimized, so renders, jobs and the watchdog keep going.
+    fn logic(&mut self, context: &Context, _frame: &mut eframe::Frame) {
         if let Some(rect) = context.input(|input| input.viewport().inner_rect) {
             self.window_size = rect.size();
         }
@@ -5054,22 +5060,30 @@ impl eframe::App for ShellApp {
         self.poll_render(context);
         self.poll_live_remix(context);
         self.poll_watchdog();
-        let _ = frame;
+        if !self.shown {
+            // ADR-011: the window starts hidden, and egui runs no ui pass
+            // for a hidden window unless asked to.
+            context.send_viewport_cmd(ViewportCommand::RequestPaintWhileHidden);
+        }
+    }
+
+    fn ui(&mut self, root: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let context = &root.ctx().clone();
         // ADR-011: paint the first themed frame before the window becomes visible.
-        let mut style = (*context.style()).clone();
+        let mut style = (*context.global_style()).clone();
         let delay_changed = (style.interaction.tooltip_delay - 0.6).abs() > 0.01;
         style.interaction.tooltip_delay = 0.6;
         if style.visuals.panel_fill != theme::panel() || delay_changed {
             style.visuals = theme::visuals();
-            context.set_style(style);
+            context.set_global_style(style);
         }
         self.sync_native_menu(context);
         self.handle_menu_keys(context);
         self.handle_keys(context);
         self.poll_background(context);
         self.poll_jobs(context);
-        self.draw_windows(context);
-        self.central_panel(context);
+        self.draw_windows(root);
+        self.central_panel(root);
         self.panel_handles(context);
         self.timeline_menu(context);
         self.notes_menu(context);

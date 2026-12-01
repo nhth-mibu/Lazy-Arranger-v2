@@ -95,7 +95,7 @@ impl ShellApp {
         let learning = self.midi_learn.is_some_and(|learn| learn.action == action);
         let response = ui.interact(
             rect,
-            ui.id().with(("map-cell", action.label())),
+            ui.scope_id().with(("map-cell", action.label())),
             egui::Sense::click(),
         );
         let painter = ui.painter();
@@ -166,7 +166,7 @@ impl ShellApp {
                 .add_enabled(bound.is_some(), egui::Button::new("Clear"))
                 .clicked();
             if learn || clear {
-                ui.close_menu();
+                ui.close();
             }
         });
         if learn {

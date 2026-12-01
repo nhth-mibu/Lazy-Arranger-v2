@@ -102,7 +102,7 @@ pub fn show(ui: &mut Ui, lane: &Automation, end: Tick) -> Option<Automation> {
     let mut points = lane.points.clone();
     points.sort_by_key(|point| point.tick);
 
-    let drag_id = ui.id().with("automation-drag-index");
+    let drag_id = ui.scope_id().with("automation-drag-index");
     let mut dragged_index = ui.data(|data| data.get_temp::<usize>(drag_id));
     if response.drag_started()
         && let Some(pointer) = response.interact_pointer_pos()

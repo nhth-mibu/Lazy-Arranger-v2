@@ -4,6 +4,14 @@
 //! domain type knows about egui. The v1 "Studio Console" colours live in
 //! [`theme`]; the piano roll is a read-only canvas with tested geometry.
 
+/// Drops the textures a test frame uploaded, which egui insists a
+/// backend handles, and hands back the rest of the frame's output.
+#[cfg(test)]
+pub(crate) fn settled(mut output: egui::FullOutput) -> egui::FullOutput {
+    output.textures_delta.clear();
+    output
+}
+
 pub mod ai;
 pub mod app;
 pub mod automation_view;

@@ -485,16 +485,17 @@ impl ShellApp {
     }
 
     /// The in-window menu bar (Windows and Linux).
-    pub(super) fn menu_bar(&mut self, context: &Context) {
+    pub(super) fn menu_bar(&mut self, root: &mut egui::Ui) {
+        let context = &root.ctx().clone();
         if self.native_menu_active() {
             return;
         }
         let menus = self.menu_model(false);
         let mut chosen = None;
-        egui::TopBottomPanel::top("menu-bar").show(context, |ui| {
+        egui::Panel::top("menu-bar").show(root, |ui| {
             // The menus open with the menu look; the bar keeps its own.
             crate::theme::with_menu_style(context, || {
-                egui::menu::bar(ui, |ui| {
+                egui::MenuBar::new().ui(ui, |ui| {
                     for menu in &menus {
                         ui.menu_button(menu.title, |ui| {
                             if let Some(command) = draw_entries(ui, &menu.entries) {
@@ -903,7 +904,7 @@ fn draw_entries(ui: &mut egui::Ui, entries: &[MenuEntry]) -> Option<MenuCommand>
                         0.0,
                         egui::TextFormat::simple(font, ui.visuals().text_color()),
                     );
-                    egui::WidgetText::LayoutJob(job)
+                    egui::WidgetText::LayoutJob(job.into())
                 } else {
                     egui::WidgetText::from(label.as_str())
                 };
@@ -913,7 +914,7 @@ fn draw_entries(ui: &mut egui::Ui, entries: &[MenuEntry]) -> Option<MenuCommand>
                 }
                 if ui.add_enabled(*enabled, button).clicked() {
                     chosen = Some(*command);
-                    ui.close_menu();
+                    ui.close();
                 }
             }
         }
