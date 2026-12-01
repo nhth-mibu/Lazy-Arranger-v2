@@ -144,7 +144,7 @@ dependencies = [
 
 [[package]]
 name = "app-commands"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 dependencies = [
  "audio",
  "music-core",
@@ -176,7 +176,7 @@ dependencies = [
 
 [[package]]
 name = "arranger"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 dependencies = [
  "music-core",
  "project",
@@ -185,7 +185,7 @@ dependencies = [
 
 [[package]]
 name = "arranging"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 dependencies = [
  "app-commands",
  "arranger",
@@ -230,7 +230,7 @@ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
 name = "audio"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 dependencies = [
  "arranger",
  "cpal",
@@ -1512,7 +1512,7 @@ dependencies = [
 
 [[package]]
 name = "lazy-arranger-cli"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 dependencies = [
  "app-commands",
  "arranger",
@@ -1536,7 +1536,7 @@ dependencies = [
 
 [[package]]
 name = "lazy-arranger-desktop"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 dependencies = [
  "app-commands",
  "arboard",
@@ -1565,7 +1565,7 @@ dependencies = [
 
 [[package]]
 name = "lazy-arranger-test-plugin"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 dependencies = [
  "vst3",
 ]
@@ -1600,7 +1600,7 @@ checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 
 [[package]]
 name = "library"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -1669,7 +1669,7 @@ dependencies = [
 
 [[package]]
 name = "mcp"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 dependencies = [
  "app-commands",
  "arranger",
@@ -1704,7 +1704,7 @@ dependencies = [
 
 [[package]]
 name = "midi-devices"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 dependencies = [
  "midir",
  "music-core",
@@ -1789,7 +1789,7 @@ dependencies = [
 
 [[package]]
 name = "music-core"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -1798,7 +1798,7 @@ dependencies = [
 
 [[package]]
 name = "musicxml"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 dependencies = [
  "music-core",
  "project",
@@ -2402,7 +2402,7 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "performance"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 dependencies = [
  "app-commands",
  "arranger",
@@ -2475,7 +2475,7 @@ dependencies = [
 
 [[package]]
 name = "plugin-host"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 dependencies = [
  "base64 0.22.1",
  "lazy-arranger-test-plugin",
@@ -2488,7 +2488,7 @@ dependencies = [
 
 [[package]]
 name = "plugins"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 dependencies = [
  "plist",
  "plugin-host",
@@ -2619,7 +2619,7 @@ checksum = "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5"
 
 [[package]]
 name = "project"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 dependencies = [
  "music-core",
  "serde",
@@ -2913,7 +2913,7 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
 name = "score"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 dependencies = [
  "cecilia-core",
  "cecilia-engrave",
@@ -2946,7 +2946,7 @@ checksum = "cd0b0ec5f1c1ca621c432a25813d8d60c88abe6d3e08a3eb9cf37d97a0fe3d73"
 
 [[package]]
 name = "sequencer"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 dependencies = [
  "music-core",
  "project",
@@ -3071,7 +3071,7 @@ checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
 
 [[package]]
 name = "smf"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 dependencies = [
  "midly",
  "music-core",
@@ -3155,7 +3155,7 @@ checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
 
 [[package]]
 name = "style-formats"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 dependencies = [
  "arranger",
  "audio",

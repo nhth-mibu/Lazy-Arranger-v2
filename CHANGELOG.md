@@ -5,6 +5,8 @@ All notable changes to Lazy Arranger (Rust) are listed here. Versions follow
 
 ## [Unreleased]
 
+## [0.1.0-beta.9] - 2026-12-01
+
 ### Changed
 - Built on egui and eframe 0.38 (from 0.31) and Rust 1.95 or newer. The
   app looks the same; text is drawn by the newer egui renderer, and Escape
